@@ -136,5 +136,22 @@ Future obtenerPerfil() async {
       return null;
     }
   }
+
+  Future<List<dynamic>> obtenerHallOfFame() async {
+    try {
+      final url = Uri.parse('$_baseUrl/hall-of-fame');
+      final respuesta = await http.get(url).timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => throw TimeoutException('El servidor tardó demasiado en responder'),
+      );
+
+      if (respuesta.statusCode == 200) {
+        return jsonDecode(respuesta.body) as List<dynamic>;
+      }
+      return [];
+    } catch (e) {
+      return [];
+    }
+  }
   
 }
