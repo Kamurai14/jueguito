@@ -7,6 +7,7 @@ import 'package:jueguito/capa_zonas.dart';
 import 'package:jueguito/tablero.dart';
 import 'package:jueguito/juego_bloc.dart';
 import 'package:jueguito/ui/pantalla_tablero.dart';
+import 'package:jueguito/ui/tema_juego.dart';
 import 'package:jueguito/auth_bloc.dart';
 import 'package:jueguito/auth_state.dart';
 
@@ -28,6 +29,7 @@ class _PantallaLobbyState extends State<PantallaLobby> {
 
   bool _esAnfitrion = false;
   List<String> _jugadores = [];
+  Map<String, dynamic> _infoJugadores = {};
   bool _saliendoVoluntariamente = false;
   String _mapaSeleccionado = 'mapa1';
   bool _esSalaCompetitiva = false;
@@ -75,6 +77,17 @@ class _PantallaLobbyState extends State<PantallaLobby> {
     }
   }
 
+  void _actualizarInfoJugadores(dynamic listaInfo) {
+    if (listaInfo is! List) return;
+    final mapa = <String, dynamic>{};
+    for (final item in listaInfo) {
+      if (item is Map && item['usuario'] != null) {
+        mapa[item['usuario'].toString()] = item;
+      }
+    }
+    _infoJugadores = mapa;
+  }
+
   void _escucharServidor() {
     _servicio.streamMensajes?.listen(
       (mensaje) {
@@ -90,11 +103,13 @@ class _PantallaLobbyState extends State<PantallaLobby> {
               _mapaSeleccionado = datos['mapa'] ?? 'mapa1';
               _esSalaCompetitiva = datos['esCompetitiva'] ?? widget.esCompetitivo;
               _jugadores = List<String>.from(datos['jugadores']);
+              _actualizarInfoJugadores(datos['jugadoresInfo']);
               break;
 
             case 'lobby_actualizado':
             case 'jugador_desconectado':
               _jugadores = List<String>.from(datos['jugadores']);
+              _actualizarInfoJugadores(datos['jugadoresInfo']);
               if (datos['mensaje'] != null) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
@@ -648,7 +663,7 @@ class _PantallaLobbyState extends State<PantallaLobby> {
         ),
         const SizedBox(height: 10),
 
-        // Lista de jugadores
+        // Lista de jugadores con insignias de Elo
         Expanded(
           child: Container(
             decoration: BoxDecoration(
@@ -664,7 +679,13 @@ class _PantallaLobbyState extends State<PantallaLobby> {
                 height: 1,
               ),
               itemBuilder: (context, index) {
+                final String nombreJugador = _jugadores[index];
                 final bool esHost = index == 0;
+                final info = _infoJugadores[nombreJugador] as Map?;
+                final int nivelIndex = info?['nivelIndex'] ?? -1;
+                final String? nombreNivel = info?['nombreNivel'];
+                final int? elo = info?['elo'];
+
                 return ListTile(
                   leading: CircleAvatar(
                     backgroundColor: esHost
@@ -676,13 +697,47 @@ class _PantallaLobbyState extends State<PantallaLobby> {
                     ),
                   ),
                   title: Text(
-                    _jugadores[index],
+                    nombreJugador,
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
                     ),
                   ),
+                  subtitle: (_esSalaCompetitiva && nivelIndex >= 0 && nombreNivel != null)
+                      ? Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: TemaJuego.obtenerColorRango(nivelIndex)
+                                      .withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: TemaJuego.obtenerColorRango(nivelIndex)
+                                        .withValues(alpha: 0.65),
+                                  ),
+                                ),
+                                child: Text(
+                                  '${nombreNivel.toUpperCase()} • ${elo ?? 1000} ELO',
+                                  style: TextStyle(
+                                    color: TemaJuego.obtenerColorRango(nivelIndex),
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.6,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : null,
                   trailing: esHost
                       ? Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

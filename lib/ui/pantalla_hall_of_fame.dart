@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:jueguito/auth_bloc.dart';
 import 'package:jueguito/auth_state.dart';
 import 'package:jueguito/servicios/servicio_auth.dart';
+import 'package:jueguito/ui/tema_juego.dart';
 
 class PantallaHallOfFame extends StatefulWidget {
   const PantallaHallOfFame({super.key});
@@ -31,26 +32,6 @@ class _PantallaHallOfFameState extends State<PantallaHallOfFame> {
     });
   }
 
-  Color _obtenerColorRango(int nivelIndex) {
-    switch (nivelIndex) {
-      case 0:
-        return const Color(0xFFCD7F32); // Bronce
-      case 1:
-        return Colors.grey[300]!; // Plata
-      case 2:
-        return Colors.amber; // Oro
-      case 3:
-        return Colors.cyanAccent; // Platino
-      case 4:
-        return Colors.lightBlueAccent; // Diamante
-      case 5:
-        return Colors.purpleAccent; // Maestro
-      case 6:
-      default:
-        return Colors.redAccent; // Gran Maestro
-    }
-  }
-
   Widget _buildPodioTop3(String? usuarioActual) {
     if (_jugadores.isEmpty) return const SizedBox.shrink();
 
@@ -67,7 +48,7 @@ class _PantallaHallOfFameState extends State<PantallaHallOfFame> {
       if (jugador == null) return const Expanded(child: SizedBox());
 
       final bool esYo = usuarioActual != null && jugador['usuario'] == usuarioActual;
-      final Color colorRango = _obtenerColorRango(jugador['nivelIndex'] ?? 0);
+      final Color colorRango = TemaJuego.obtenerColorRango(jugador['nivelIndex'] ?? 0);
 
       return Expanded(
         child: Padding(
@@ -76,7 +57,9 @@ class _PantallaHallOfFameState extends State<PantallaHallOfFame> {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               Icon(
-                puesto == 1 ? Icons.workspace_premium_rounded : Icons.emoji_events_rounded,
+                puesto == 1
+                    ? Icons.workspace_premium_rounded
+                    : Icons.emoji_events_rounded,
                 color: colorMedalla,
                 size: puesto == 1 ? 36 : 26,
               ),
@@ -263,7 +246,8 @@ class _PantallaHallOfFameState extends State<PantallaHallOfFame> {
                                 final int nivelIndex = jugador['nivelIndex'] ?? 0;
                                 final String nombreNivel =
                                     jugador['nombreNivel'] ?? 'Bronce';
-                                final Color colorRango = _obtenerColorRango(nivelIndex);
+                                final Color colorRango =
+                                    TemaJuego.obtenerColorRango(nivelIndex);
                                 final bool esYo = usuarioActual != null &&
                                     jugador['usuario'] == usuarioActual;
 

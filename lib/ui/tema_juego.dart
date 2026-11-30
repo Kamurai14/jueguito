@@ -29,4 +29,24 @@ class TemaJuego {
         return colorBase.withValues(alpha: 0.15); // Agotada (3 o más)
     }
   }
+
+  static Color obtenerColorRango(int nivelIndex) {
+    switch (nivelIndex) {
+      case 0:
+        return const Color(0xFFCD7F32); // Bronce
+      case 1:
+        return Colors.grey[300]!; // Plata
+      case 2:
+        return Colors.amber; // Oro
+      case 3:
+        return Colors.cyanAccent; // Platino
+      case 4:
+        return Colors.lightBlueAccent; // Diamante
+      case 5:
+        return Colors.purpleAccent; // Maestro
+      case 6:
+      default:
+        return Colors.redAccent; // Gran Maestro
+    }
+  }
 }

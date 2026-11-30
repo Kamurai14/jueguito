@@ -34,6 +34,10 @@ class _PantallaTableroState extends State<PantallaTablero>
   int _ultimaPuntuacion = 0;
   int _totalReclamosPrevios = 0;
 
+  Timer? _timerFeedback;
+  String? _textoFeedbackPuntos;
+  bool _mostrarFeedback = false;
+
   bool _votoRevancha = false;
   int _votosRevancha = 0;
   int _totalJugadoresRevancha = 0;
@@ -80,8 +84,23 @@ class _PantallaTableroState extends State<PantallaTablero>
     });
   }
 
+  void _dispararFeedbackPuntos(int puntosGanados) {
+    _timerFeedback?.cancel();
+    setState(() {
+      _textoFeedbackPuntos = '+$puntosGanados PTS';
+      _mostrarFeedback = true;
+    });
+
+    _timerFeedback = Timer(const Duration(milliseconds: 1400), () {
+      if (mounted) {
+        setState(() => _mostrarFeedback = false);
+      }
+    });
+  }
+
   @override
   void dispose() {
+    _timerFeedback?.cancel();
     _subscripcionRevancha?.cancel();
     _animController.dispose();
     super.dispose();
@@ -513,7 +532,9 @@ class _PantallaTableroState extends State<PantallaTablero>
                       .fold(0, (suma, valor) => suma + valor);
 
                   if (state.puntuacion > _ultimaPuntuacion) {
+                    final ganancia = state.puntuacion - _ultimaPuntuacion;
                     sonidos.reproducir(TipoSonido.zonaGanada);
+                    _dispararFeedbackPuntos(ganancia);
                   } else if (totalReclamosActual > _totalReclamosPrevios) {
                     sonidos.reproducir(TipoSonido.zonaPerdida);
                   }
@@ -531,92 +552,149 @@ class _PantallaTableroState extends State<PantallaTablero>
                   return _buildPantallaResultados(context, state);
                 }
 
-                return Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                return Stack(
                   children: [
-                    // Banner indicador de reconexión
-                    if (servicioRed != null)
-                      ValueListenableBuilder<bool>(
-                        valueListenable: servicioRed.estaConectado,
-                        builder: (context, conectado, _) {
-                          if (conectado) return const SizedBox.shrink();
-                          return Container(
-                            width: double.infinity,
-                            margin: const EdgeInsets.fromLTRB(14, 0, 14, 6),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.orangeAccent.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.orangeAccent),
-                            ),
-                            child: const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                SizedBox(
-                                  width: 14,
-                                  height: 14,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.orangeAccent,
-                                  ),
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        // Banner indicador de reconexión
+                        if (servicioRed != null)
+                          ValueListenableBuilder<bool>(
+                            valueListenable: servicioRed.estaConectado,
+                            builder: (context, conectado, _) {
+                              if (conectado) return const SizedBox.shrink();
+                              return Container(
+                                width: double.infinity,
+                                margin: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
                                 ),
-                                SizedBox(width: 10),
-                                Text(
-                                  'Conexión inestable. Intentando reconectar...',
-                                  style: TextStyle(
-                                    color: Colors.orangeAccent,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                decoration: BoxDecoration(
+                                  color: Colors.orangeAccent.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: Colors.orangeAccent),
                                 ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
+                                child: const Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.orangeAccent,
+                                      ),
+                                    ),
+                                    SizedBox(width: 10),
+                                    Text(
+                                      'Conexión inestable. Intentando reconectar...',
+                                      style: TextStyle(
+                                        color: Colors.orangeAccent,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
 
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 560),
-                      child: CabeceraJuego(state: state),
-                    ),
-                    if (state is JuegoEnProgreso) _buildPanelRivales(context, state),
-                    Expanded(
-                      child: Center(
-                        child: AspectRatio(
-                          aspectRatio: 1,
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(
-                              horizontal: 12.0,
-                              vertical: 6.0,
-                            ),
-                            padding: const EdgeInsets.all(8.0),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.35),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.12),
-                                width: 1.5,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.45),
-                                  blurRadius: 20,
-                                  offset: const Offset(0, 8),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 560),
+                          child: CabeceraJuego(state: state),
+                        ),
+                        if (state is JuegoEnProgreso) _buildPanelRivales(context, state),
+                        Expanded(
+                          child: Center(
+                            child: AspectRatio(
+                              aspectRatio: 1,
+                              child: Container(
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 12.0,
+                                  vertical: 6.0,
                                 ),
-                              ],
+                                padding: const EdgeInsets.all(8.0),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.35),
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.12),
+                                    width: 1.5,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.45),
+                                      blurRadius: 20,
+                                      offset: const Offset(0, 8),
+                                    ),
+                                  ],
+                                ),
+                                child: CuadriculaTablero(
+                                  state: state,
+                                  animController: _animController,
+                                ),
+                              ),
                             ),
-                            child: CuadriculaTablero(
-                              state: state,
-                              animController: _animController,
+                          ),
+                        ),
+                        PanelControles(state: state),
+                      ],
+                    ),
+
+                    // Aviso flotante animado de puntos ganados
+                    Positioned(
+                      top: 64,
+                      left: 0,
+                      right: 0,
+                      child: IgnorePointer(
+                        child: AnimatedOpacity(
+                          opacity: _mostrarFeedback ? 1.0 : 0.0,
+                          duration: const Duration(milliseconds: 300),
+                          child: AnimatedSlide(
+                            offset: _mostrarFeedback
+                                ? Offset.zero
+                                : const Offset(0, -0.35),
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOutBack,
+                            child: Center(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    colors: [
+                                      Color(0xFFFFD166),
+                                      Color(0xFFFF9F1C),
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(24),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.amber.withValues(alpha: 0.5),
+                                      blurRadius: 16,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: Text(
+                                  _textoFeedbackPuntos ?? '',
+                                  style: const TextStyle(
+                                    color: Colors.black,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1.5,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                    PanelControles(state: state),
                   ],
                 );
               },
