@@ -9,11 +9,12 @@ import 'package:jueguito/capa_zonas.dart';
 import 'package:jueguito/motor_reglas.dart';
 import 'package:jueguito/ui/tema_juego.dart';
 
-// Imports de nuestros widgets modulares
+// Imports de nuestros widgets modulares y servicios
 import 'package:jueguito/ui/cabecera_juego.dart';
 import 'package:jueguito/ui/cuadricula_tablero.dart';
 import 'package:jueguito/ui/panel_controles.dart';
 import 'package:jueguito/ui/mini_tablero.dart';
+import 'package:jueguito/servicios/servicio_sonidos.dart';
 
 class PantallaTablero extends StatefulWidget {
   const PantallaTablero({super.key});
@@ -25,6 +26,8 @@ class PantallaTablero extends StatefulWidget {
 class _PantallaTableroState extends State<PantallaTablero>
     with SingleTickerProviderStateMixin {
   late AnimationController _animController;
+  int _ultimaPuntuacion = 0;
+  int _totalReclamosPrevios = 0;
 
   @override
   void initState() {
@@ -357,6 +360,8 @@ class _PantallaTableroState extends State<PantallaTablero>
 
   @override
   Widget build(BuildContext context) {
+    final sonidos = ServicioSonidos();
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
@@ -414,6 +419,19 @@ class _PantallaTableroState extends State<PantallaTablero>
             ),
           ),
           actions: [
+            IconButton(
+              icon: Icon(
+                sonidos.silenciado
+                    ? Icons.volume_off_rounded
+                    : Icons.volume_up_rounded,
+              ),
+              tooltip: sonidos.silenciado ? 'Activar sonido' : 'Silenciar',
+              onPressed: () {
+                setState(() {
+                  sonidos.silenciado = !sonidos.silenciado;
+                });
+              },
+            ),
             BlocBuilder<JuegoBloc, JuegoState>(
               builder: (context, state) {
                 return IconButton(
@@ -443,7 +461,27 @@ class _PantallaTableroState extends State<PantallaTablero>
             ),
           ),
           child: SafeArea(
-            child: BlocBuilder<JuegoBloc, JuegoState>(
+            child: BlocConsumer<JuegoBloc, JuegoState>(
+              listenWhen: (previous, current) => previous != current,
+              listener: (context, state) {
+                if (state is JuegoEnProgreso) {
+                  final int totalReclamosActual = state.estadoZonasGlobal.values
+                      .fold(0, (suma, valor) => suma + valor);
+
+                  if (state.puntuacion > _ultimaPuntuacion) {
+                    sonidos.reproducir(TipoSonido.zonaGanada);
+                  } else if (totalReclamosActual > _totalReclamosPrevios) {
+                    sonidos.reproducir(TipoSonido.zonaPerdida);
+                  }
+
+                  _ultimaPuntuacion = state.puntuacion;
+                  _totalReclamosPrevios = totalReclamosActual;
+                } else if (state is JuegoTerminado) {
+                  sonidos.reproducir(
+                    state.esVictoria ? TipoSonido.victoria : TipoSonido.derrota,
+                  );
+                }
+              },
               builder: (context, state) {
                 if (state is JuegoTerminado) {
                   return _buildPantallaResultados(context, state);
@@ -502,7 +540,7 @@ class _PantallaTableroState extends State<PantallaTablero>
   }
 
   // ==========================================
-  // PANTALLA FINAL (PODIO CON MINIMAPAS Y RANGOS)
+  // PANTALLA FINAL (PODIO CON MINIMAPAS Y ELO)
   // ==========================================
   Widget _buildPantallaResultados(BuildContext context, JuegoTerminado estado) {
     return Center(
