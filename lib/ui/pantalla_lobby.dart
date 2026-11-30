@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:jueguito/servicios/servicio_multiplayer.dart';
 import 'package:jueguito/capa_zonas.dart';
@@ -567,29 +568,54 @@ class _PantallaLobbyState extends State<PantallaLobby> {
                 ),
               ),
               const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.35),
+              Tooltip(
+                message: 'Toca para copiar el código',
+                child: InkWell(
                   borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'CÓDIGO: ',
-                      style: TextStyle(color: Colors.white60, fontSize: 14),
-                    ),
-                    Text(
-                      _codigoGenerado!,
-                      style: TextStyle(
-                        color: _colorAcento,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 4,
+                  onTap: () {
+                    Clipboard.setData(ClipboardData(text: _codigoGenerado!));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Código $_codigoGenerado copiado al portapapeles'),
+                        backgroundColor: Colors.green[700],
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: _colorAcento.withValues(alpha: 0.35),
                       ),
                     ),
-                  ],
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'CÓDIGO: ',
+                          style: TextStyle(color: Colors.white60, fontSize: 14),
+                        ),
+                        Text(
+                          _codigoGenerado!,
+                          style: TextStyle(
+                            color: _colorAcento,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 4,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Icon(
+                          Icons.copy_rounded,
+                          color: _colorAcento.withValues(alpha: 0.85),
+                          size: 20,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ],
