@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/foundation.dart';
 
 class ServicioMultiplayer {
   WebSocketChannel? _canal;
@@ -12,6 +13,7 @@ class ServicioMultiplayer {
   
   final bool _esProduccion = true;
   final _almacenamientoSeguro = const FlutterSecureStorage();
+  final ValueNotifier<bool> estaConectado = ValueNotifier<bool>(true);
 
   String get _wsUrl {
     if (_esProduccion) return 'wss://servidor-jueguito-brilliant.onrender.com/ws';
@@ -132,5 +134,9 @@ class ServicioMultiplayer {
 
   void declararVictoria(int puntuacion) {
     _enviar({'accion': 'declarar_victoria', 'puntuacion': puntuacion});
+  }
+
+  void solicitarRevancha() {
+    _enviar({'accion': 'solicitar_revancha'});
   }
 }

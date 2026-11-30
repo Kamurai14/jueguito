@@ -1,4 +1,6 @@
 // lib/ui/pantalla_tablero.dart
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:jueguito/juego_bloc.dart';
@@ -6,6 +8,7 @@ import 'package:jueguito/juego_state.dart';
 
 // Imports de la estructura del tablero
 import 'package:jueguito/capa_zonas.dart';
+import 'package:jueguito/tablero.dart';
 import 'package:jueguito/motor_reglas.dart';
 import 'package:jueguito/ui/tema_juego.dart';
 
@@ -26,8 +29,14 @@ class PantallaTablero extends StatefulWidget {
 class _PantallaTableroState extends State<PantallaTablero>
     with SingleTickerProviderStateMixin {
   late AnimationController _animController;
+  StreamSubscription? _subscripcionRevancha;
+
   int _ultimaPuntuacion = 0;
   int _totalReclamosPrevios = 0;
+
+  bool _votoRevancha = false;
+  int _votosRevancha = 0;
+  int _totalJugadoresRevancha = 0;
 
   @override
   void initState() {
@@ -36,10 +45,44 @@ class _PantallaTableroState extends State<PantallaTablero>
       vsync: this,
       duration: const Duration(seconds: 1),
     )..repeat(reverse: true);
+
+    final servicio = context.read<JuegoBloc>().servicioRed;
+    _subscripcionRevancha = servicio?.streamMensajes?.listen((mensaje) {
+      if (!mounted) return;
+      final datos = jsonDecode(mensaje);
+
+      if (datos['tipo'] == 'revancha_actualizada') {
+        setState(() {
+          _votosRevancha = datos['votos'] ?? 0;
+          _totalJugadoresRevancha = datos['total'] ?? 0;
+        });
+      } else if (datos['tipo'] == 'revancha_iniciada') {
+        final nombreMapa = datos['mapa'] ?? 'mapa1';
+        final mapaElegido = TipoMapa.values.firstWhere(
+          (m) => m.name == nombreMapa,
+          orElse: () => TipoMapa.mapa1,
+        );
+        final blocActual = context.read<JuegoBloc>();
+
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => BlocProvider(
+              create: (context) => JuegoBloc(
+                Tablero(CapaZonas(mapaElegido)),
+                servicioRed: blocActual.servicioRed,
+                esAnfitrion: blocActual.esAnfitrion,
+              ),
+              child: const PantallaTablero(),
+            ),
+          ),
+        );
+      }
+    });
   }
 
   @override
   void dispose() {
+    _subscripcionRevancha?.cancel();
     _animController.dispose();
     super.dispose();
   }
@@ -361,6 +404,7 @@ class _PantallaTableroState extends State<PantallaTablero>
   @override
   Widget build(BuildContext context) {
     final sonidos = ServicioSonidos();
+    final servicioRed = context.read<JuegoBloc>().servicioRed;
 
     return PopScope(
       canPop: false,
@@ -398,7 +442,7 @@ class _PantallaTableroState extends State<PantallaTablero>
         );
 
         if (salir == true && context.mounted) {
-          context.read<JuegoBloc>().servicioRed?.rendirse();
+          servicioRed?.rendirse();
           Navigator.of(context).popUntil((route) => route.isFirst);
         }
       },
@@ -490,6 +534,50 @@ class _PantallaTableroState extends State<PantallaTablero>
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
+                    // Banner indicador de reconexión
+                    if (servicioRed != null)
+                      ValueListenableBuilder<bool>(
+                        valueListenable: servicioRed.estaConectado,
+                        builder: (context, conectado, _) {
+                          if (conectado) return const SizedBox.shrink();
+                          return Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.orangeAccent.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.orangeAccent),
+                            ),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.orangeAccent,
+                                  ),
+                                ),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Conexión inestable. Intentando reconectar...',
+                                  style: TextStyle(
+                                    color: Colors.orangeAccent,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 560),
                       child: CabeceraJuego(state: state),
@@ -540,9 +628,11 @@ class _PantallaTableroState extends State<PantallaTablero>
   }
 
   // ==========================================
-  // PANTALLA FINAL (PODIO CON MINIMAPAS Y ELO)
+  // PANTALLA FINAL (PODIO CON MINIMAPAS, ELO Y REVANCHA)
   // ==========================================
   Widget _buildPantallaResultados(BuildContext context, JuegoTerminado estado) {
+    final servicioRed = context.read<JuegoBloc>().servicioRed;
+
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
@@ -819,6 +909,51 @@ class _PantallaTableroState extends State<PantallaTablero>
               ],
 
               const SizedBox(height: 16),
+
+              // BOTÓN DE REVANCHA (SOLO MULTIJUGADOR)
+              if (servicioRed != null &&
+                  estado.rankingFinal != null &&
+                  estado.rankingFinal!.isNotEmpty) ...[
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: ElevatedButton.icon(
+                    icon: Icon(
+                      _votoRevancha
+                          ? Icons.hourglass_top_rounded
+                          : Icons.replay_rounded,
+                    ),
+                    label: Text(
+                      _votoRevancha
+                          ? 'ESPERANDO REVANCHA ($_votosRevancha/$_totalJugadoresRevancha)...'
+                          : 'REVANCHA',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _votoRevancha
+                          ? Colors.white12
+                          : const Color(0xFF00A8E8),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    onPressed: _votoRevancha
+                        ? null
+                        : () {
+                            setState(() => _votoRevancha = true);
+                            servicioRed.solicitarRevancha();
+                          },
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+
+              // BOTÓN VOLVER AL MENÚ
               Container(
                 width: double.infinity,
                 height: 58,
@@ -854,6 +989,7 @@ class _PantallaTableroState extends State<PantallaTablero>
                     ),
                   ),
                   onPressed: () {
+                    servicioRed?.desconectar();
                     Navigator.of(context).popUntil((route) => route.isFirst);
                   },
                 ),
