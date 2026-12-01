@@ -41,6 +41,55 @@ class _PantallaMenuPrincipalState extends State<PantallaMenuPrincipal> {
     });
   }
 
+  void _confirmarBorrarCuenta() {
+    final authBloc = context.read<AuthBloc>();
+    final mensajero = ScaffoldMessenger.of(context);
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF101C2C),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('¿Borrar cuenta?', style: TextStyle(color: Colors.white)),
+        content: const Text(
+          'Esta acción es permanente y perderás todo tu progreso y Elo. ¿Estás seguro?',
+          style: TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancelar', style: TextStyle(color: Colors.white54)),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+            onPressed: () async {
+              Navigator.pop(dialogContext);
+              final res = await ServicioAuth().borrarCuenta();
+
+              if (res['exito'] == true) {
+                authBloc.add(CerrarSesionEvent());
+                mensajero.showSnackBar(
+                  const SnackBar(
+                    content: Text('Cuenta eliminada correctamente'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+              } else {
+                mensajero.showSnackBar(
+                  SnackBar(
+                    content: Text(res['mensaje'] ?? 'No se pudo borrar la cuenta'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
+            },
+            child: const Text('Sí, borrar mi cuenta'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTarjetaRango() {
     if (_cargandoPerfil) {
       return const Padding(
@@ -244,12 +293,46 @@ class _PantallaMenuPrincipalState extends State<PantallaMenuPrincipal> {
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.logout_rounded, color: Colors.white70),
-            tooltip: 'Cerrar sesión',
-            onPressed: () {
-              context.read<AuthBloc>().add(CerrarSesionEvent());
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.account_circle, color: Colors.white, size: 28),
+            color: const Color(0xFF101C2C),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            onSelected: (value) {
+              if (value == 'cerrar_sesion') {
+                context.read<AuthBloc>().add(CerrarSesionEvent());
+              } else if (value == 'borrar_cuenta') {
+                _confirmarBorrarCuenta();
+              }
             },
+            itemBuilder: (BuildContext context) => [
+              if (esAutenticado)
+                const PopupMenuItem(
+                  value: 'borrar_cuenta',
+                  child: Row(
+                    children: [
+                      Icon(Icons.delete_forever, color: Colors.redAccent),
+                      SizedBox(width: 8),
+                      Text(
+                        'Borrar Cuenta',
+                        style: TextStyle(color: Colors.redAccent),
+                      ),
+                    ],
+                  ),
+                ),
+              PopupMenuItem(
+                value: 'cerrar_sesion',
+                child: Row(
+                  children: [
+                    const Icon(Icons.logout, color: Colors.white70),
+                    const SizedBox(width: 8),
+                    Text(
+                      esAutenticado ? 'Cerrar Sesión' : 'Salir de Invitado',
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
           const SizedBox(width: 6),
         ],
