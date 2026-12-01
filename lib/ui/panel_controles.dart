@@ -1,12 +1,10 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:jueguito/juego_bloc.dart';
 import 'package:jueguito/juego_event.dart';
 import 'package:jueguito/juego_state.dart';
-import 'dart:math';
-import 'dart:io';
-import 'package:audioplayers/audioplayers.dart';
-import 'package:flutter/foundation.dart';
+import 'package:jueguito/servicios/servicio_sonidos.dart';
 
 class PanelControles extends StatelessWidget {
   final JuegoState state;
@@ -240,31 +238,17 @@ class _DadoBoton extends StatefulWidget {
 class _DadoBotonState extends State<_DadoBoton>
     with SingleTickerProviderStateMixin {
   late AnimationController _animController;
-  AudioPlayer? _audioPlayer;
-
-  bool esTest = false;
 
   @override
   void initState() {
     super.initState();
-
-    try {
-      esTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
-    } catch (e) {
-      esTest = false;
-    }
-
     _animController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 500),
     );
 
-    if (!esTest) {
-      _audioPlayer = AudioPlayer();
-    }
-
     _animController.forward();
-    _reproducirSonido();
+    ServicioSonidos().reproducir(TipoSonido.dados);
   }
 
   @override
@@ -272,24 +256,13 @@ class _DadoBotonState extends State<_DadoBoton>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.idTirada != widget.idTirada) {
       _animController.forward(from: 0.0);
-      _reproducirSonido();
-    }
-  }
-
-  void _reproducirSonido() async {
-    if (esTest || _audioPlayer == null) return;
-
-    try {
-      await _audioPlayer!.play(AssetSource('sonidos/dados.mp3'));
-    } catch (e) {
-      debugPrint("Aún no has agregado el archivo de audio.");
+      ServicioSonidos().reproducir(TipoSonido.dados);
     }
   }
 
   @override
   void dispose() {
     _animController.dispose();
-    _audioPlayer?.dispose();
     super.dispose();
   }
 

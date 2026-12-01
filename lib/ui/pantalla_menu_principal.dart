@@ -4,6 +4,7 @@ import 'package:jueguito/auth_bloc.dart';
 import 'package:jueguito/auth_event.dart';
 import 'package:jueguito/auth_state.dart';
 import 'package:jueguito/servicios/servicio_auth.dart';
+import 'package:jueguito/ui/fondo_animado_brilliant.dart';
 import 'package:jueguito/ui/pantalla_seleccion_mapas.dart';
 import 'package:jueguito/ui/pantalla_lobby.dart';
 import 'package:jueguito/ui/pantalla_reglas.dart';
@@ -253,20 +254,7 @@ class _PantallaMenuPrincipalState extends State<PantallaMenuPrincipal> {
           const SizedBox(width: 6),
         ],
       ),
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0.0, -0.5),
-            radius: 1.4,
-            colors: [
-              Color(0xFF231942),
-              Color(0xFF130F26),
-              Color(0xFF080611),
-            ],
-          ),
-        ),
+      body: FondoAnimadoBrilliant(
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -331,7 +319,7 @@ class _PantallaMenuPrincipalState extends State<PantallaMenuPrincipal> {
                           titulo: 'Multijugador',
                           subtitulo: 'Salas privadas',
                           icono: Icons.wifi_rounded,
-                          colores: const [Color(0xFFE30059), Color(0xFF9D0208)],
+                          colores: const [Color(0xFFE30059), Color(0xFFFF6B00)],
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
@@ -369,7 +357,7 @@ class _PantallaMenuPrincipalState extends State<PantallaMenuPrincipal> {
                           titulo: 'Reglas',
                           subtitulo: 'Cómo jugar',
                           icono: Icons.menu_book_rounded,
-                          colores: const [Color(0xFF7209B7), Color(0xFF3A0CA3)],
+                          colores: const [Color(0xFF4CAF50), Color(0xFF1B5E20)],
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
