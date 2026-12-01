@@ -242,7 +242,7 @@ class _PantallaHallOfFameState extends State<PantallaHallOfFame> {
                               ),
                               ..._jugadores.map((jugador) {
                                 final int pos = jugador['posicion'] ?? 0;
-                                final int elo = jugador['elo'] ?? 1000;
+                                final int elo = jugador['elo'] ?? 0;
                                 final int nivelIndex = jugador['nivelIndex'] ?? 0;
                                 final String nombreNivel =
                                     jugador['nombreNivel'] ?? 'Bronce';

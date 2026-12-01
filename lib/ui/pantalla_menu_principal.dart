@@ -57,9 +57,9 @@ class _PantallaMenuPrincipalState extends State<PantallaMenuPrincipal> {
 
     final int nivelIndex = _perfil!['nivelIndex'] ?? 0;
     final String nombreNivel = _perfil!['nombreNivel'] ?? 'Bronce';
-    final int elo = _perfil!['elo'] ?? _perfil!['puntos'] ?? 1000;
-    final int eloMin = _perfil!['eloMinimoNivel'] ?? 1000;
-    final int eloSig = _perfil!['eloSiguienteNivel'] ?? 1150;
+    final int elo = _perfil!['elo'] ?? _perfil!['puntos'] ?? 0;
+    final int eloMin = _perfil!['eloMinimoNivel'] ?? 0;
+    final int eloSig = _perfil!['eloSiguienteNivel'] ?? 150;
     final bool esGranMaestro = nivelIndex >= 6;
     final Color colorRango = TemaJuego.obtenerColorRango(nivelIndex);
 

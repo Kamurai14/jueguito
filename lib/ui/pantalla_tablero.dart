@@ -810,7 +810,7 @@ class _PantallaTableroState extends State<PantallaTablero>
                                       builder: (context) {
                                         final rango = jugador['rango'] as Map;
                                         final int eloNuevo =
-                                            rango['elo'] ?? rango['puntos'] ?? 1000;
+                                            rango['elo'] ?? rango['puntos'] ?? 0;
                                         final int cambio =
                                             rango['cambioElo'] ?? rango['cambioPuntos'] ?? 0;
                                         final String textoCambio =

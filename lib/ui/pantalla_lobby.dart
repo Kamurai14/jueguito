@@ -725,7 +725,7 @@ class _PantallaLobbyState extends State<PantallaLobby> {
                                   ),
                                 ),
                                 child: Text(
-                                  '${nombreNivel.toUpperCase()} • ${elo ?? 1000} ELO',
+                                  '${nombreNivel.toUpperCase()} • ${elo ?? 0} ELO',
                                   style: TextStyle(
                                     color: TemaJuego.obtenerColorRango(nivelIndex),
                                     fontSize: 10.5,
