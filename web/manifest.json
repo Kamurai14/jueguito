@@ -1,11 +1,11 @@
 {
-    "name": "jueguito",
-    "short_name": "jueguito",
+    "name": "Brilliant",
+    "short_name": "Brilliant",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#101820",
+    "theme_color": "#101820",
+    "description": "Juego de estrategia con dados, tableros de colores y modo competitivo con ranking Elo.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
