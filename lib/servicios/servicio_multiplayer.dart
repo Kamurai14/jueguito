@@ -1,24 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
-import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:jueguito/config/api_config.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
 
 class ServicioMultiplayer {
   WebSocketChannel? _canal;
   String? usuarioActual;
   StreamController<dynamic>? _controladorStream;
 
-  final bool _esProduccion = true;
   final _almacenamientoSeguro = const FlutterSecureStorage();
   final ValueNotifier<bool> estaConectado = ValueNotifier<bool>(true);
-
-  String get _wsUrl {
-    if (_esProduccion) return 'wss://servidor-jueguito-brilliant.onrender.com/ws';
-    if (!kIsWeb && Platform.isAndroid) return 'ws://10.0.2.2:8080/ws';
-    return 'ws://127.0.0.1:8080/ws';
-  }
 
   Stream<dynamic>? get streamMensajes => _controladorStream?.stream;
 
@@ -27,12 +20,12 @@ class ServicioMultiplayer {
       String urlFinal;
 
       if (nombreInvitado != null) {
-        urlFinal = '$_wsUrl?invitado=$nombreInvitado';
+        urlFinal = '${ApiConfig.wsUrl}?invitado=$nombreInvitado';
         usuarioActual = nombreInvitado;
       } else {
         final token = await _almacenamientoSeguro.read(key: 'jwt_token');
         if (token == null) return false;
-        urlFinal = '$_wsUrl?token=$token';
+        urlFinal = '${ApiConfig.wsUrl}?token=$token';
         usuarioActual = await _almacenamientoSeguro.read(key: 'usuario_actual');
       }
 
