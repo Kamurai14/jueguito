@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 
 class ServicioAuth {
  final bool _esProduccion = true; 
@@ -64,8 +64,7 @@ class ServicioAuth {
         return {'exito': false, 'mensaje': datos['error'] ?? 'Credenciales inválidas'};
       }
     } catch (e) {
-      print('=== ERROR EN FLUTTER ===');
-      print(e);
+      debugPrint('Error en login: $e');
       return {'exito': false, 'mensaje': 'Fallo interno: $e'};
     }
   }
@@ -114,7 +113,7 @@ class ServicioAuth {
   return await _almacenamientoSeguro.read(key: 'usuario_actual');
 }
 
-Future obtenerPerfil() async {
+Future<Map<String, dynamic>?> obtenerPerfil() async {
     try {
       String? token = await _almacenamientoSeguro.read(key: 'jwt_token');
       if (token == null) return null;
@@ -129,7 +128,7 @@ Future obtenerPerfil() async {
       );
 
       if (respuesta.statusCode == 200) {
-        return jsonDecode(respuesta.body) as Map;
+        return jsonDecode(respuesta.body) as Map<String, dynamic>;
       }
       return null;
     } catch (e) {

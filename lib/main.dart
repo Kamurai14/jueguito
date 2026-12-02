@@ -23,7 +23,7 @@ class MiJuegoApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Jueguito 7x7',
+      title: 'Brilliant',
       theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue)),
       // BlocBuilder escucha los cambios de sesión y redibuja toda la app
       home: BlocBuilder<AuthBloc, AuthState>(

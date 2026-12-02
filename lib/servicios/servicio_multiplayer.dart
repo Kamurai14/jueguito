@@ -1,16 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:flutter/foundation.dart';
 
 class ServicioMultiplayer {
   WebSocketChannel? _canal;
   String? usuarioActual;
-  StreamController<dynamic>? _controladorStream; 
-  
+  StreamController<dynamic>? _controladorStream;
+
   final bool _esProduccion = true;
   final _almacenamientoSeguro = const FlutterSecureStorage();
   final ValueNotifier<bool> estaConectado = ValueNotifier<bool>(true);
@@ -23,17 +22,14 @@ class ServicioMultiplayer {
 
   Stream<dynamic>? get streamMensajes => _controladorStream?.stream;
 
-  // Función conectar CON el parámetro para invitados
   Future<bool> conectar({String? nombreInvitado}) async {
     try {
       String urlFinal;
 
       if (nombreInvitado != null) {
-        // Flujo para Invitados: Usamos el parámetro ?invitado=
         urlFinal = '$_wsUrl?invitado=$nombreInvitado';
         usuarioActual = nombreInvitado;
       } else {
-        // Flujo normal para Registrados: Buscamos y usamos el ?token=
         final token = await _almacenamientoSeguro.read(key: 'jwt_token');
         if (token == null) return false;
         urlFinal = '$_wsUrl?token=$token';
@@ -41,29 +37,33 @@ class ServicioMultiplayer {
       }
 
       _canal = WebSocketChannel.connect(Uri.parse(urlFinal));
-      
       _controladorStream = StreamController<dynamic>.broadcast();
-      
+      estaConectado.value = true;
+
       _canal!.stream.listen(
         (mensaje) {
+          if (!estaConectado.value) estaConectado.value = true;
           _controladorStream?.add(mensaje);
         },
         onDone: () {
+          estaConectado.value = false;
           _controladorStream?.add(jsonEncode({
-            'tipo': 'desconexion_local', 
-            'razon': 'Se perdió la conexión con el servidor.'
+            'tipo': 'desconexion_local',
+            'razon': 'Se perdió la conexión con el servidor.',
           }));
         },
         onError: (error) {
+          estaConectado.value = false;
           _controladorStream?.add(jsonEncode({
-            'tipo': 'desconexion_local', 
-            'razon': 'Error de red inesperado.'
+            'tipo': 'desconexion_local',
+            'razon': 'Error de red inesperado.',
           }));
-        }
+        },
       );
-      
+
       return true;
     } catch (e) {
+      estaConectado.value = false;
       return false;
     }
   }
@@ -93,7 +93,7 @@ class ServicioMultiplayer {
     _enviar({
       'accion': 'reclamar_zona',
       'idZona': idZona,
-      'turno': turnoLocal
+      'turno': turnoLocal,
     });
   }
 
@@ -109,9 +109,10 @@ class ServicioMultiplayer {
   }
 
   void desconectar() {
+    estaConectado.value = false;
     _canal?.sink.close();
     _canal = null;
-    
+
     _controladorStream?.close();
     _controladorStream = null;
   }
@@ -128,7 +129,7 @@ class ServicioMultiplayer {
     _enviar({
       'accion': 'terminar_turno',
       'tablero': tablero,
-      'puntuacion': puntuacion
+      'puntuacion': puntuacion,
     });
   }
 
