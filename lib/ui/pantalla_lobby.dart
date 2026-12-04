@@ -28,6 +28,7 @@ class _PantallaLobbyState extends State<PantallaLobby> {
   String _estado = 'Conectando al servidor...';
 
   bool _esAnfitrion = false;
+  bool _esSalaPublica = false;
   List<String> _jugadores = [];
   Map<String, dynamic> _infoJugadores = {};
   bool _saliendoVoluntariamente = false;
@@ -99,6 +100,7 @@ class _PantallaLobbyState extends State<PantallaLobby> {
             case 'sala_creada':
             case 'unido_exitosamente':
               _esAnfitrion = datos['tipo'] == 'sala_creada';
+              _esSalaPublica = datos['esPublica'] == true;
               _codigoGenerado = datos['codigo'];
               _mapaSeleccionado = datos['mapa'] ?? 'mapa1';
               _esSalaCompetitiva = datos['esCompetitiva'] ?? widget.esCompetitivo;
@@ -110,6 +112,9 @@ class _PantallaLobbyState extends State<PantallaLobby> {
             case 'jugador_desconectado':
               _jugadores = List<String>.from(datos['jugadores']);
               _actualizarInfoJugadores(datos['jugadoresInfo']);
+              if (datos['anfitrion'] != null) {
+                _esAnfitrion = datos['anfitrion'] == _servicio.usuarioActual;
+              }
               if (datos['mensaje'] != null) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
@@ -365,22 +370,25 @@ class _PantallaLobbyState extends State<PantallaLobby> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // Tarjeta 1: Crear sala
+          // Tarjeta 1: Partida Rápida (Matchmaking público)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.05),
+              color: Colors.white.withValues(alpha: 0.06),
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+              border: Border.all(
+                color: _colorAcento.withValues(alpha: 0.45),
+                width: 1.5,
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'CREAR PARTIDA',
+                Text(
+                  'PARTIDA RÁPIDA',
                   style: TextStyle(
-                    color: Colors.white54,
+                    color: _colorAcento,
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 2,
@@ -389,8 +397,8 @@ class _PantallaLobbyState extends State<PantallaLobby> {
                 const SizedBox(height: 6),
                 Text(
                   widget.esCompetitivo
-                      ? 'Crea una sala clasificatoria con puntuación Elo'
-                      : 'Elige un mapa y comparte el código con tus amigos',
+                      ? 'Empareja automáticamente en una sala clasificatoria pública'
+                      : 'Únete al instante a una sala pública sin necesidad de código',
                   style: const TextStyle(color: Colors.white70, fontSize: 14),
                 ),
                 const SizedBox(height: 18),
@@ -411,9 +419,9 @@ class _PantallaLobbyState extends State<PantallaLobby> {
                     ],
                   ),
                   child: ElevatedButton.icon(
-                    icon: const Icon(Icons.add_box_rounded, size: 24),
+                    icon: const Icon(Icons.flash_on_rounded, size: 24),
                     label: const Text(
-                      'CREAR NUEVA SALA',
+                      'BUSCAR PARTIDA RÁPIDA',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w900,
@@ -428,16 +436,20 @@ class _PantallaLobbyState extends State<PantallaLobby> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    onPressed: _mostrarSelectorDeMapasParaCrear,
+                    onPressed: () {
+                      _servicio.buscarPartida(
+                        esCompetitiva: widget.esCompetitivo,
+                      );
+                    },
                   ),
                 ),
               ],
             ),
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
 
-          // Tarjeta 2: Unirse con código
+          // Tarjeta 2: Crear sala privada
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(22),
@@ -450,7 +462,66 @@ class _PantallaLobbyState extends State<PantallaLobby> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'UNIRSE A UNA SALA',
+                  'SALA PRIVADA',
+                  style: TextStyle(
+                    color: Colors.white54,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 2,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  widget.esCompetitivo
+                      ? 'Crea una sala clasificatoria privada y comparte el código'
+                      : 'Elige un mapa y comparte el código con tus amigos',
+                  style: const TextStyle(color: Colors.white70, fontSize: 14),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: OutlinedButton.icon(
+                    icon: Icon(Icons.add_box_rounded, color: _colorAcento),
+                    label: const Text(
+                      'CREAR SALA PRIVADA',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1,
+                        color: Colors.white,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: _colorAcento.withValues(alpha: 0.65), width: 1.5),
+                      backgroundColor: _colorAcento.withValues(alpha: 0.1),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: _mostrarSelectorDeMapasParaCrear,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          // Tarjeta 3: Unirse con código
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'UNIRSE CON CÓDIGO',
                   style: TextStyle(
                     color: Colors.white54,
                     fontSize: 12,
@@ -549,25 +620,50 @@ class _PantallaLobbyState extends State<PantallaLobby> {
           ),
           child: Column(
             children: [
-              if (_esSalaCompetitiva)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.amber),
-                  ),
-                  child: const Text(
-                    'SALA COMPETITIVA',
-                    style: TextStyle(
-                      color: Colors.amber,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.5,
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                alignment: WrapAlignment.center,
+                children: [
+                  if (_esSalaCompetitiva)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: Colors.amber),
+                      ),
+                      child: const Text(
+                        'SALA COMPETITIVA',
+                        style: TextStyle(
+                          color: Colors.amber,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
+                  if (_esSalaPublica)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF00A8E8).withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFF00A8E8)),
+                      ),
+                      child: const Text(
+                        'PARTIDA RÁPIDA',
+                        style: TextStyle(
+                          color: Color(0xFF72EFDD),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              if (_esSalaCompetitiva || _esSalaPublica) const SizedBox(height: 10),
               const Text(
                 'MAPA SELECCIONADO',
                 style: TextStyle(color: Colors.white54, fontSize: 11, letterSpacing: 2),
@@ -583,56 +679,84 @@ class _PantallaLobbyState extends State<PantallaLobby> {
                 ),
               ),
               const SizedBox(height: 14),
-              Tooltip(
-                message: 'Toca para copiar el código',
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () {
-                    Clipboard.setData(ClipboardData(text: _codigoGenerado!));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Código $_codigoGenerado copiado al portapapeles'),
-                        backgroundColor: Colors.green[700],
-                        duration: const Duration(seconds: 2),
-                      ),
-                    );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.35),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: _colorAcento.withValues(alpha: 0.35),
-                      ),
+              if (_esSalaPublica)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFF00A8E8).withValues(alpha: 0.35),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text(
-                          'CÓDIGO: ',
-                          style: TextStyle(color: Colors.white60, fontSize: 14),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.public_rounded, color: Color(0xFF72EFDD), size: 18),
+                      SizedBox(width: 8),
+                      Text(
+                        'SALA PÚBLICA ABIERTA',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.2,
                         ),
-                        Text(
-                          _codigoGenerado!,
-                          style: TextStyle(
-                            color: _colorAcento,
-                            fontSize: 24,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 4,
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Tooltip(
+                  message: 'Toca para copiar el código',
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () {
+                      Clipboard.setData(ClipboardData(text: _codigoGenerado!));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Código $_codigoGenerado copiado al portapapeles'),
+                          backgroundColor: Colors.green[700],
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _colorAcento.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            'CÓDIGO: ',
+                            style: TextStyle(color: Colors.white60, fontSize: 14),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Icon(
-                          Icons.copy_rounded,
-                          color: _colorAcento.withValues(alpha: 0.85),
-                          size: 20,
-                        ),
-                      ],
+                          Text(
+                            _codigoGenerado!,
+                            style: TextStyle(
+                              color: _colorAcento,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 4,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Icon(
+                            Icons.copy_rounded,
+                            color: _colorAcento.withValues(alpha: 0.85),
+                            size: 20,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
         ),

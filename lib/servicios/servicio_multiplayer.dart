@@ -69,6 +69,14 @@ class ServicioMultiplayer {
     });
   }
 
+  void buscarPartida({String mapa = 'mapa1', bool esCompetitiva = false}) {
+    _enviar({
+      'accion': 'buscar_partida',
+      'mapa': mapa,
+      'esCompetitiva': esCompetitiva,
+    });
+  }
+
   void unirseSala(String codigo) {
     _enviar({'accion': 'unirse_sala', 'codigo': codigo});
   }
